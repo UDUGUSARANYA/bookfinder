@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌤️ Weather Now</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(120deg, #89f7fe, #66a6ff);
+      color: #333;
+      text-align: center;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    h1 {
+      color: #1b262c;
+    }
+    input {
+      padding: 10px;
+      width: 250px;
+      border: none;
+      border-radius: 5px;
+      margin-right: 10px;
+    }
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 5px;
+      background-color: #1b98e0;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background-color: #0a84d6;
+    }
+    .weather-card {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+      width: 300px;
+      margin: 40px auto;
+    }
+    .weather-card h2 {
+      margin-bottom: 10px;
+    }
+    .weather-card p {
+      font-size: 18px;
+      margin: 8px 0;
+    }
+    #loading {
+      display: none;
+      color: white;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌤️ Weather Now</h1>
+  <p>Check the current weather for your city</p>
+  <input type="text" id="cityInput" placeholder="Enter city name..." />
+  <button onclick="getWeather()">Get Weather</button>
+  <p id="loading">Fetching weather data...</p>
+
+  <div id="weatherResult"></div>
+
+  <script>
+    async function getWeather() {
+      const city = document.getElementById("cityInput").value.trim();
+      const resultDiv = document.getElementById("weatherResult");
+      const loadingText = document.getElementById("loading");
+      resultDiv.innerHTML = "";
+      loadingText.style.display = "block";
+
+      if (!city) {
+        loadingText.style.display = "none";
+        resultDiv.innerHTML = "<p>Please enter a city name.</p>";
+        return;
+      }
+
+      try {
+        // Step 1: Get city coordinates using Open-Meteo Geocoding API
+        const geoResponse = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${city}`
+        );
+        const geoData = await geoResponse.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+          loadingText.style.display = "none";
+          resultDiv.innerHTML = "<p>City not found. Try another name.</p>";
+          return;
+        }
+
+        const { latitude, longitude, name, country } = geoData.results[0];
+
+        // Step 2: Get weather data using Open-Meteo Weather API
+        const weatherResponse = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`
+        );
+        const weatherData = await weatherResponse.json();
+        const weather = weatherData.current_weather;
+
+        loadingText.style.display = "none";
+        resultDiv.innerHTML = `
+          <div class="weather-card">
+            <h2>${name}, ${country}</h2>
+            <p>🌡️ Temperature: ${weather.temperature}°C</p>
+            <p>💨 Wind Speed: ${weather.windspeed} km/h</p>
+            <p>⏱️ Time: ${weather.time}</p>
+          </div>
+        `;
+      } catch (error) {
+        loadingText.style.display = "none";
+        resultDiv.innerHTML = "<p>Error fetching data. Please try again later.</p>";
+        console.error(error);
+      }
+    }
+  </script>
+</body>
+</html>
